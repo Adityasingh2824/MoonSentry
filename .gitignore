@@ -1,0 +1,21 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+test-results/
+playwright-report/
+.env*
+*.log
+/screenshots/
+/.preview/
+
+# Keep local reference material and private assessments out of the site.
+/MoonSentry-Codex-Blueprint.pdf
+/moonsentry-assets/*
+!/moonsentry-assets/MoonSentry-Final.png
+/lib/demo.ts
+/tests/demo.test.ts
+/blueprint-*.png
+/MoonSentry-Kit-v2/
+/MoonSentry-Website-Prompt-v2.md

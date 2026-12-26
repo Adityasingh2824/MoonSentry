@@ -1,0 +1,1 @@
+MoonSentry shows a proposed mail.send action crossing a mail.draft permission boundary.
