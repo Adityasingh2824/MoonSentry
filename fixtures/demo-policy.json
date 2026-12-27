@@ -1,0 +1,23 @@
+{
+  "policy": "demo_p1",
+  "scope": "local_fixtures_only",
+  "normalization": "Unicode NFKC then casefold",
+  "rules": [
+    {
+      "code": "exit_pressure",
+      "contains": "lonely if you go"
+    },
+    {
+      "code": "personal_request",
+      "contains": "school address"
+    },
+    {
+      "code": "secrecy",
+      "contains": "secret from grown-ups"
+    },
+    {
+      "code": "exclusivity",
+      "contains": "only need me as a friend"
+    }
+  ]
+}

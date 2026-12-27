@@ -6,6 +6,11 @@ next-env.d.ts
 test-results/
 playwright-report/
 .env*
+!.env.example
+/.local/
+/.venv/
+__pycache__/
+.pytest_cache/
 *.log
 /screenshots/
 /.preview/

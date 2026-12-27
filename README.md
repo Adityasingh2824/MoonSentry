@@ -6,6 +6,8 @@ The four fictional examples cover agent permissions, private support notes, sour
 
 ## Run locally
 
+For the separate offline comparison API, worker and PostgreSQL tests, follow the [private assessment setup](docs/moonsentry/README.md). The commands below run the public demonstration.
+
 Use Node.js 24 and npm.
 
 ```sh
