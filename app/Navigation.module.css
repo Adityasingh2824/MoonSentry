@@ -11,7 +11,7 @@
 .toggle::before,.toggle::after { content:""; position:absolute; width:5px; height:21px; border:solid; border-width:1px 0 1px 1px; left:0; }
 .toggle::after { left:auto; right:0; transform:rotate(180deg); }
 .menu { position:relative; }
-.index { position:absolute; top:calc(100% + 9px); right:0; width:min(295px,90vw); border:1px solid; background:var(--paper); box-shadow:4px 4px 0 var(--ink); }
+.index { position:absolute; top:calc(100% + 9px); right:0; width:min(295px,90vw); border:1px solid; background:var(--paper); max-height:calc(100svh - var(--bar) - 10px); overflow:auto; box-shadow:3px 3px 0 var(--paper),4px 4px 0 var(--ink); }
 .index a { display:flex; align-items:center; min-height:51px; padding-inline:18px; }
 .index a + a { border-top:1px solid var(--rule); }
 .index a:hover { color:var(--paper); background:var(--ink); }
@@ -20,4 +20,12 @@
   .theme { justify-content:center; width:44px; }
   .nav { gap:6px; font-size:14px; }
   .toggle { gap:7px!important; padding-inline:11px; }
+}
+
+.theme svg { transform:rotate(-35deg); }
+@media(prefers-reduced-motion:no-preference) {
+  .index:not([hidden]) { animation:unfold .19s ease-out; transform-origin:top; }
+  .theme svg { transition:transform .25s; }
+  .theme:hover svg { transform:rotate(145deg); }
+  @keyframes unfold { from { transform:translateY(-7px); } }
 }

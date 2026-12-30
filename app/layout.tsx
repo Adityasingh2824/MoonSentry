@@ -5,8 +5,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_ORIGIN || "http://127.0.0.1:3000"),
-  title: "MoonSentry — AI safety testing",
-  description: "Test what your AI says and does before it reaches customers. Inspect agent permissions, private notes, source accuracy and user requests.",
+  title: "MoonSentry | Interactive AI safety workspace",
+  description: "Test what your AI says and does before it reaches customers. Try four fictional examples covering permissions, privacy, accuracy and emotional pressure.",
   openGraph: { title:"Where does your AI cross the line?", siteName:"MoonSentry", type:"website" },
   twitter: {card:"summary_large_image"},
 };

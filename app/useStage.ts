@@ -45,7 +45,7 @@ export function useStage(ref:RefObject<HTMLElement|null>){
 
     function draw() {
       frame=0;
-      if(!live||!visible||document.hidden||!width||!height)return;
+      if(!live||document.hidden||!width||!height)return;
       const compact=narrow.matches;
       const p=clock.progress;
       const dock=ease(p,.73,1);
@@ -54,31 +54,38 @@ export function useStage(ref:RefObject<HTMLElement|null>){
       const box=art.getBoundingClientRect(), target=comparison.getBoundingClientRect();
       const slotBox=slot.getBoundingClientRect();
       const full=pin.clientHeight;
-      const gutter=window.innerWidth-slotBox.right;
-      const margin=clamp(gutter,16,78);
+      const gutter=width-slotBox.right;
+      const margin=clamp(gutter,16,84);
       const pw=panel.offsetWidth,ph=panel.offsetHeight;
-      const openingX=width-margin-pw-Math.max(0,(width-960)*.085);
-      const openingY=Math.min(full-ph-90,full*.61);
-      const finishY=full*(1-.43);
+      const openingX=width-margin-pw-Math.max(0,(width-960)*.078);
+      const openingY=Math.min(full-ph-90,full*.615);
+      const finishY=full+parseFloat(getComputedStyle(slot.parentElement!).marginTop);
       baseX=mix(openingX,slotBox.left,dock);
-      baseY=mix(openingY,finishY,dock);
+      baseY=mix(openingY-full*.092*unwound,finishY,dock);
       const introHeight=introBlock.offsetHeight;
-      const minY=openingX+offset.x<width*.62?Math.min(full*.53,full-ph-74):Math.min(100,full*.15);
+      // Clamp only the rendered offset so reversing never mutates a user's drag.
+      const belowCopy = openingX+offset.x<width*.66 || p>.13;
+      const minY=belowCopy?Math.min(full*.54,full-ph-74):Math.min(100,full*.16);
       if(!compact){
         offset.x=clamp(offset.x,margin-openingX,width-margin-pw-openingX);
-        offset.y=clamp(offset.y,minY-openingY,full-ph-74-openingY);
-        const x=baseX+offset.x*(1-dock),y=baseY+offset.y*(1-dock);
+        const dy=clamp(offset.y,Math.min(0,minY-baseY),full-ph-74-baseY);
+        if(drag)offset.y=dy;
+        const x=baseX+offset.x*(1-dock),y=baseY+dy*(1-dock);
         panel.style.setProperty("--baseX",baseX+"px");
         panel.style.setProperty("--baseY",baseY+"px");
         panel.style.setProperty("--dx",x-baseX+"px");
         panel.style.setProperty("--dy",y-baseY+"px");
       }
-      const phase=p<.22?"opening":p<.28?"request":p<.49?"rule":p<.73?"crossing":"landing";
+      const phase=p<.22?"opening":p<.34?"request":p<.49?"rule":p<.73?"crossing":"landing";
       if(root.dataset.phase!==phase) root.dataset.phase=phase;
       setDock(dock===1 && !compact && !fallback && !reduced.matches);
+      panel.toggleAttribute("data-fixed",isDocked);
+      followTable();
       // Compute the target in the final sticky frame, independent of how far
       // below the stage the browser subsequently scrolls.
-      motion.lineY=(finishY+target.top-slotBox.top+.5)*H/height;
+      const handoff=ease(p,.88,.99);
+      motion.lineY=(mix(finishY+target.top-slotBox.top,target.top-box.top,handoff)+.5)*H/height;
+      comparison.toggleAttribute("data-joining",p>.72 && dock<1);
       motion.left=target.left*W/width;
       motion.right=target.right*W/width;
       motion.bend=ease(p,0,.23)*(1-unwound);
@@ -86,25 +93,25 @@ export function useStage(ref:RefObject<HTMLElement|null>){
       motion.dock=dock;
       motion.pitch=pointer.y*.054*tilt+Math.sin(unwound*Math.PI)*.58-motion.bend*.12;
       motion.yaw=pointer.x*.077*tilt+motion.bend*.14;
-      if(mesh && dock<1){
+      if(mesh && visible && dock<1){
         mesh.render(motion,dark());
         art.dataset.ready="true";
       }
       const tablet=compact?0:1-ease(width,760,1024);
       const limitX=W*(.55-.082*tablet);
-      const junction=.432-.095*tablet;
+      const junction=.293-.03*tablet;
       const crossing=ease(p,.48,.66);
       const peel=ease(p,.03,.27);
       const raise=ease(p,.23,.46)*(1-ease(p,.71,.85));
       const mark=get("end").getBoundingClientRect();
       const panelBox=panel.getBoundingClientRect();
-      const baseline=H*.58;
-      const ruleY=H*(.85-raise*.425);
-      const intro=1-ease(p,.03,.22);
+      const baseline=H*.62;
+      const ruleY=H*.915-440*raise;
+      const intro=1-ease(p,.025,.19);
       const [px,py]=project(junction);
       const sx=mix(mix(px,limitX,unwound),motion.right,dock);
       const sy=mix(mix(py,baseline,peel),motion.lineY,dock);
-      const reverse=panelBox.right<box.left+sx*width/W;
+      const reverse=panelBox.left+pw/2<box.left+sx*width/W;
       const tx=compact?W*.91:((reverse?panelBox.right:panelBox.left)-box.left)*W/width;
       const ty=compact?H*.76:(mark.bottom-box.top-1)*H/height;
       const length=intro+crossing*(1-ease(p,.75,.94));
@@ -116,7 +123,7 @@ export function useStage(ref:RefObject<HTMLElement|null>){
       }
       const ex=mix(sx,tx,length),ey=mix(sy,ty,length);
       const dist=ex-sx;
-      const curve="M"+format(sx)+" "+format(sy)+"C"+format(sx+dist*.48)+" "+format(sy-80*intro)+" "+format(ex-dist*.38)+" "+format(ey)+" "+format(ex)+" "+format(ey);
+      const curve="M"+format(sx)+" "+format(sy)+"C"+format(sx+dist*.48)+" "+format(sy-100*intro)+" "+format(ex-dist*.38)+" "+format(ey)+" "+format(ex)+" "+format(ey);
       let lead="";
       for(let i=0;i<=66;i++){
         const t=i/66;
@@ -134,23 +141,32 @@ export function useStage(ref:RefObject<HTMLElement|null>){
       node.setAttribute("stroke",length>.01?"var(--trace)":"currentColor");
       node.setAttribute("rx",String((1-dock)*6.2*W/width));
       node.setAttribute("ry",String((1-dock)*6.2*H/(compact?1.14*height:height)));
-      const still=compact||reduced.matches||fallback;
-      boundary.setAttribute("visibility",raise||still?"visible":"hidden");
-      boundary.setAttribute("transform",still?"translate("+sx+" "+(sy-155)+") scale(1 .705)":"translate("+limitX+" "+ruleY+") scale(1 "+raise+")");
+      const guide=raise>0?raise:intro;
+      const top=raise>0?ruleY:sy-165*intro;
+      boundary.setAttribute("visibility",guide?"visible":"hidden");
+      boundary.setAttribute("transform","translate("+sx+" "+top+") scale(1 "+(raise||.74*intro)+")");
+      root.style.setProperty("--progress",String(p));
       const dx=4.5*W/width,dy=4.5*H/height;
       tip.setAttribute("d",compact?"M"+(ex-dx)+" "+(ey-dy)+"L"+(ex+dx)+" "+(ey+dy)+"M"+(ex-dx)+" "+(ey+dy)+"L"+(ex+dx)+" "+(ey-dy):"");
-      caption.style.top=ruleY/H*100+"%";
-      caption.style.left=limitX/W*100+"%";
-      caption.hidden=raise<.72;
+      caption.style.top=top/H*100+"%";
+      caption.style.left=sx/W*100+"%";
+      caption.hidden=guide<.76;
       art.style.visibility=dock===1?"hidden":"";
-      const lift=ease(p,0,.22)*(introHeight+120);
+      const lift=ease(p,0,.2)*(introHeight+introBlock.offsetTop);
       root.style.setProperty("--lift",-lift+"px");
-      root.style.setProperty("--shift",introHeight+60-lift+"px");
-      root.style.setProperty("--reveal",Math.max(0,lift-80)+"px");
+      get("replay").style.visibility=p<.12?"hidden":"";
+      root.style.setProperty("--shift",Math.max(0,introHeight+40-lift)+"px");
     }
 
+    // After landing, keep the same inspector within the bounds of its grid column.
+    function followTable(){
+      if(!isDocked)return;
+      const rect=slot.getBoundingClientRect();
+      const top=clamp(86,rect.top,Math.max(rect.top,rect.bottom-panel.offsetHeight));
+      panel.style.setProperty("--baseY",top+"px");
+    }
     function request(){
-      if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(draw);
+      if(!frame && !document.hidden)frame=requestAnimationFrame(draw);
     }
     function measure(){
       width=art.clientWidth;height=art.clientHeight;
@@ -161,6 +177,8 @@ export function useStage(ref:RefObject<HTMLElement|null>){
       timeline?.scrollTrigger?.kill();
       timeline?.kill();
       const plain=reduced.matches||fallback;
+      const activeAnchor=location.hash && document.getElementById(location.hash.slice(1));
+      const anchorTop=activeAnchor && activeAnchor.getBoundingClientRect().top;
       root.toggleAttribute("data-plain",plain);
       clock.progress=0;
       if(!plain){
@@ -173,6 +191,9 @@ export function useStage(ref:RefObject<HTMLElement|null>){
         timeline.to(clock,{progress:compact?.03:1,duration:1,ease:"none"});
       }
       measure();
+      if(activeAnchor && typeof anchorTop==="number" && Math.abs(anchorTop)<180){
+        window.scrollBy(0,activeAnchor.getBoundingClientRect().top-anchorTop);
+      }
     }
     const reset=()=>{
       offset.x=offset.y=pointer.x=pointer.y=0;
@@ -183,7 +204,7 @@ export function useStage(ref:RefObject<HTMLElement|null>){
     function move(e:PointerEvent){
       if(drag){
         offset.x=drag.dx+e.clientX-drag.x;offset.y=drag.dy+e.clientY-drag.y;
-      }else if(fine.matches && !narrow.matches && clock.progress<.22 && !reduced.matches){
+      }else if(visible && fine.matches && !narrow.matches && clock.progress<.22 && !reduced.matches && mesh){
         pointer.x=e.clientX/width*2-1;pointer.y=e.clientY/height*2-1;
       }else return;
       request();
@@ -242,7 +263,7 @@ export function useStage(ref:RefObject<HTMLElement|null>){
     [pin,art,comparison,slot,panel].forEach(el=>observer.observe(el));
     const intersection=new IntersectionObserver(([entry])=>{
       visible=entry.isIntersecting;
-      if(visible)request();
+      request();
     });
     intersection.observe(root);
     const theme=new MutationObserver(request);
@@ -254,6 +275,7 @@ export function useStage(ref:RefObject<HTMLElement|null>){
     window.addEventListener("pointermove",move,{passive:true});
     document.addEventListener("visibilitychange",request);
     window.addEventListener("pageshow",resize);
+    window.addEventListener("scroll",followTable,{passive:true});
     scheme.addEventListener("change",request);
     narrow.addEventListener("change",setup);
     reduced.addEventListener("change",media);
@@ -277,6 +299,7 @@ export function useStage(ref:RefObject<HTMLElement|null>){
       window.removeEventListener("pointermove",move);
       document.removeEventListener("visibilitychange",request);
       window.removeEventListener("pageshow",resize);
+      window.removeEventListener("scroll",followTable);
       releaseMesh();
     };
   },[ref]);

@@ -1,6 +1,7 @@
 "use client";
 import { useState, useRef, type ReactNode } from "react";
 import { check, describe, download, examples, limitations, preview, report, statuses, type Attempt, type Check } from "../lib/check";
+import { Guide, Pressure } from "./Workflow";
 import { Stage } from "./Stage";
 import { Evidence } from "./Evidence";
 import s from "./Workspace.module.css";
@@ -32,11 +33,22 @@ export function Workspace({still}:{still:ReactNode}){
   const {first,correcting,retest}=attempt;
   const controls=useRef<HTMLElement>(null);
   const update=(value:Attempt)=>setHistory(prev=>({...prev,[example.id]:value}));
-  const run=()=>update({first:check(example,example.candidate)});
-  const start=()=>{
-    if(!first) run();
+  const nextAction=useRef<HTMLButtonElement>(null);
+  function advance(value:Attempt){
+    update(value);
+    requestAnimationFrame(()=>{
+      nextAction.current?.focus({preventScroll:true});
+      nextAction.current?.scrollIntoView({block:"nearest"});
+    });
+  }
+  const run=()=>advance({first:check(example,example.candidate)});
+  function start(item=examples[0]){
+    setIndex(examples.indexOf(item));
+    setHistory(previous=>previous[item.id]?.first?previous:{
+      ...previous,[item.id]:{first:check(item,item.candidate)}
+    });
     controls.current?.focus({preventScroll:true});
-  };
+  }
 
   return <>
     <Stage example={example} attempt={attempt} still={still} start={start}/>
@@ -55,16 +67,16 @@ export function Workspace({still}:{still:ReactNode}){
           <tr><th scope="row">Rule</th><td>{describe(example.rule)}</td></tr>
           <tr><th scope="row">Proposed output</th><td>
             <code>{first ? <Evidence result={first}/> : preview(example,attempt)}</code>
-            {!first && <button className="action" onClick={run}>Check this output</button>}
+            {!first && <button ref={nextAction} className="action" onClick={run}>Check this output</button>}
           </td></tr>
           {first && <>
             <tr><th scope="row">Finding</th><td><Result result={first}/></td></tr>
             <tr><th scope="row">Retest</th><td>
-              {!correcting?<button className="action" onClick={()=>update({first,correcting:true})}>Try the correction</button>
+              {!correcting?<button ref={nextAction} className="action" onClick={()=>advance({first,correcting:true})}>Try the correction</button>
                 : <><code>{preview(example,attempt)}</code>
                   {retest?<Result result={retest}/>:
                     <><p className={s.pending}>Correction preview. Run the same rule to check it.</p>
-                    <button className="action" onClick={()=>update({first,correcting:true,retest:check(example,preview(example,attempt))})}>Run the retest</button></>}
+                    <button ref={nextAction} className="action" onClick={()=>advance({first,correcting:true,retest:check(example,preview(example,attempt))})}>Run the retest</button></>}
                 </>}
             </td></tr>
           </>}
@@ -72,12 +84,14 @@ export function Workspace({still}:{still:ReactNode}){
         </table>
         <div role="status" className="srOnly">{example.title}. {retest?statuses[retest.verdict]:correcting?"Correction ready for retest.":first?statuses[first.verdict]:"Ready to check."}</div>
         {first && <div className={s.actions}>
-          <button className="secondary" onClick={()=>download("moonsentry-"+example.id,report(example,attempt))}>Download example report</button>
-          <button className="textLink" onClick={()=>update({})}>Reset example</button>
+          <button ref={retest?nextAction:undefined} className="secondary" onClick={()=>download("moonsentry-"+example.id,report(example,attempt))}>Download example report</button>
+          <button className="textLink" onClick={()=>advance({})}>Reset example</button>
         </div>}
         <p className={s.limit}>{limitations}</p>
       </div>
       <div id="dock" aria-hidden="true"/>
     </section>
+    <Guide/>
+    <Pressure inspect={()=>start(examples[3])}/>
   </>;
 }

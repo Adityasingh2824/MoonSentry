@@ -21,6 +21,19 @@
 
 The sample review uses a seeded local identity. No partner, device, billing, live or release approval is implied. The public site stays separate.
 
+## Phase 03 · 2026-12-30
+
+[Public workspace evidence, startup and rollback](evidence/03-public.md)
+
+| Task | Local verification | Partner acceptance | Production status |
+| --- | --- | --- | --- |
+| W1 · Public surface | Rebuilt the homepage, navigation, supporting states and social preview. Verified the demo before the graphics loaded. | Pending | Unverified |
+| W2 · Permission boundary | Checked the reversible scroll, measured table handoff, drag, keyboard movement, reset and mobile disclosure. | Pending | Unverified |
+| W3 · Browser examples | Four proposed outputs flagged, four explicit corrections cleared the selected rules. Reports and risk-specific test brief downloaded offline. | Pending | Unverified |
+| W4 · Public QA | Lint, types, build, 12 unit tests, 13 browser tests, bundle check and local console access checks passed. | Pending | Unverified |
+
+No deployment, partner testing, outreach or paid services. Public results illustrate only the fictional rule shown.
+
 ## Next instruction
 
-> Read docs/moonsentry/progress.md and docs/moonsentry/evidence/02-console.md first. Apply the working agreement and implement only MoonSentry-Kit-v2/phases/03-public-website-v2.md. Audit the existing v2 public implementation against the brief, preserve the private console and assessment data, run regressions and update the evidence log.
+> Read docs/moonsentry/progress.md and docs/moonsentry/evidence/03-public.md. Apply the working agreement and implement only MoonSentry-Kit-v2/phases/04-staging-and-evaluation.md. Keep external gates pending, use synthetic local inputs and preserve the public workspace and private console.

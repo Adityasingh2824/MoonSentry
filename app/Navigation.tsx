@@ -52,6 +52,7 @@ export function Navigation() {
           <a href="#inspect">Agent permissions replay</a>
           <a href="#examples">Safety examples</a>
           <a href="#how-it-works">How it works</a>
+          <a href="#pressure">AI manipulation</a>
           <a href="#brief">Create a test brief</a>
         </div>
       </div>

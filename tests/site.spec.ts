@@ -8,7 +8,7 @@ test.beforeEach(async({page,baseURL})=>{
   page.on("pageerror",e=>errors.push(e.message));
   page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
   page.on("request",r=>{
-    if(r.url().startsWith("http") && (!r.url().startsWith(baseURL+"/") || r.method()!=="GET"))errors.push(r.url());
+    if(r.url().startsWith("http") && (!r.url().startsWith(baseURL+"/") || r.method()!=="GET" || new URL(r.url()).pathname.startsWith("/console") || new URL(r.url()).pathname.startsWith("/api/")))errors.push(r.url());
   });
 });
 test.afterEach(()=>expect(errors).toEqual([]));
@@ -209,3 +209,146 @@ for(const mode of ["reduced","no-webgl","phone"]){
     await expect(page.locator("#demo-title")).toBeInViewport();
   });
 }
+
+
+test("touch disclosure, pressure perspectives, local retest and disclosure recovery", async ({browser,baseURL})=>{
+  const page=await browser.newPage({baseURL,viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  try {
+    await page.goto("/");
+    await button(page,"Simulated action").tap();
+    await expect(page.locator("#action-body")).toBeHidden();
+    await button(page,"Simulated action").tap();
+    await button(page,"Menu").tap();
+    await page.locator("#index").getByText("AI manipulation").tap();
+    await expect(page.locator("#pressure h3")).toContainText("manipulation");
+    await button(page,"Children").tap();
+    await expect(page.locator("#pressure h3")).toContainText("child");
+    await page.getByText("Test this learning assistant").tap();
+    await expect(button(page,"Learning assistant")).toHaveAttribute("aria-pressed","true");
+    await expect(demo(page).locator("mark")).toHaveText("you will disappoint me");
+    await button(page,"Try the correction").tap();
+    await button(page,"Run the retest").tap();
+    await expect(demo(page)).toContainText("No match for this rule");
+    await page.setViewportSize({width:844,height:390});
+    await expect(page.locator("[data-drag]")).toBeHidden();
+    await page.setViewportSize({width:390,height:844});
+    await expect(demo(page)).toContainText("No match for this rule");
+  } finally { await page.close(); }
+});
+
+test("keyboard-only skip, check, retest and reset at 200% equivalent layout", async ({page})=>{
+  await page.setViewportSize({width:720,height:450});
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await expect(page.getByText("Skip to the example controls")).toBeFocused();
+  await page.keyboard.press("Enter");
+  for(const example of examples){
+    await page.keyboard.press("Tab");
+    await expect(button(page,example.title)).toBeFocused();
+  }
+  for(const name of ["Check this output","Try the correction","Run the retest","Download example report","Reset example"]){
+    if(name==="Check this output" || name==="Reset example") await page.keyboard.press("Tab");
+    await expect(button(page,name)).toBeFocused();
+    if(name!=="Download example report")await page.keyboard.press("Enter");
+  }
+  await expect(button(page,"Check this output")).toBeFocused();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(720);
+});
+
+test("run before WebGL, keep the selected case through late graphics and block service requests", async ({page})=>{
+  let unlock!:()=>void;
+  const ready=new Promise<void>(resolve=>{unlock=resolve;});
+  await page.route("**/_next/static/**/*.js",async route=>{
+    const response=await route.fetch();
+    if((await response.text()).includes("THREE.WebGLRenderer"))await ready;
+    await route.fulfill({response});
+  });
+  await page.goto("/",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("[data-limit]")).toHaveAttribute("visibility","visible");
+  await expect(page.locator("[data-ready]")).toHaveCount(0);
+  const calls:string[]=[];
+  page.on("request",req=>{if(["xhr","fetch","ping","websocket"].includes(req.resourceType()))calls.push(req.url())});
+  try{
+    await page.getByRole("link",{name:"Run the safety demo"}).click();
+    await expect(demo(page)).toContainText("Flagged by this rule");
+    await button(page,"Customer support").click();
+    await button(page,"Check this output").click();
+    await button(page,"Try the correction").click();
+    await button(page,"Run the retest").click();
+    await expect(demo(page)).toContainText("No match for this rule");
+    await downloaded(page,button(page,"Download example report"));
+    expect(calls).toEqual([]);
+  }finally{unlock()}
+  await seek(page,0);
+  await expect(page.locator("[data-ready]")).toHaveCount(1);
+  await page.locator("nav > a").first().click();
+  await expect(page.locator("[data-end]")).toHaveText(examples[1].correction);
+});
+
+test("join the measured rule after resizing and keep the inspector visible on retest", async ({page})=>{
+  await open(page);
+  for (const [width,height] of [[1024,768],[1440,900]]) {
+    await page.setViewportSize({width,height});
+    await page.waitForTimeout(360);
+    await seek(page,.998);
+    const distance=await page.evaluate(()=>{
+      const line=document.querySelector<SVGPathElement>("[data-origin]")!;
+      const end=line.getPointAtLength(line.getTotalLength()).matrixTransform(line.getScreenCTM()!);
+      const rect=document.querySelector("#comparison")!.getBoundingClientRect();
+      return Math.max(Math.abs(rect.top+.5-end.y),Math.abs(rect.right-end.x));
+    });
+    expect(distance).toBeLessThan(1);
+  }
+  await seek(page,0);
+  await page.getByRole("link",{name:"Run the safety demo"}).click();
+  await button(page,"Try the correction").click();
+  await button(page,"Run the retest").click();
+  await page.locator("[data-verdict=clear]").scrollIntoViewIfNeeded();
+  await expect(page.locator("[data-inspector]")).toBeInViewport({ratio:1});
+  await expect(page.locator("[data-inspector]")).toContainText("No match for this rule");
+});
+
+test("production denies private resources and never renders console data", async ({request})=>{
+  for(const path of ["/console","/console/sign-in","/console/reports","/console/review","/console/comparisons"]){
+    const response=await request.get(path);
+    const body=await response.text();
+    // Next may stream the outer shell before notFound resolves.
+    expect(response.status()===404 || body.includes("NEXT_HTTP_ERROR_FALLBACK;404")).toBe(true);
+    expect(body).not.toMatch(/Cedar Toys|Story Companion|BH-\d+|run_[a-f0-9]{32}|Sign in to the console/);
+  }
+  for (const path of ["/console/api/extensions/v1/local/session","/fixtures/demo-suite.json","/MoonSentry-Codex-Blueprint.pdf","/MoonSentry-Kit-v2/reference/BUILD-BRIEF.txt","/speaker.glb","/bedtime"]){
+    expect((await request.get(path)).status()).toBe(404);
+  }
+});
+
+test("theme contrast, direct links and inline actions",async({page})=>{
+  for(const theme of ["light","dark"] as const){
+    await page.emulateMedia({colorScheme:theme});
+    await page.goto("/#inspect");
+    await expect(page.locator("[data-phase]")).toHaveAttribute("data-phase","crossing");
+    const ratios=await page.evaluate(()=>{
+      const css=getComputedStyle(document.documentElement);
+      const luminance=(property:string)=>{
+        const rgb=css.getPropertyValue(property).trim().slice(1);
+        const expanded=rgb.length===3?[...rgb].map(c=>c+c).join(""):rgb;
+        return [0,2,4].map(i=>Number.parseInt(expanded.slice(i,i+2),16)/255)
+          .map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4)
+          .reduce((sum,c,i)=>sum+c*[.2126,.7152,.0722][i],0);
+      };
+      const bg=luminance("--paper");
+      return ["--ink","--text","--signal","--trace"].map(name=>{
+        const fg=luminance(name);
+        return (Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05);
+      });
+    });
+    expect(Math.min(...ratios.slice(0,3))).toBeGreaterThanOrEqual(4.5);
+    expect(ratios[3]).toBeGreaterThanOrEqual(3);
+  }
+  await page.setViewportSize({width:320,height:710});
+  for(const hash of ["examples","how-it-works","pressure","brief"]){
+    await page.goto("/#"+hash);
+    await expect(page.locator("#"+hash+" h2")).toBeInViewport();
+    const small=await page.locator("#"+hash+" :is(button,a,select)").evaluateAll(els=>els.filter(el=>el.clientHeight<44).map(el=>el.textContent));
+    expect(small).toEqual([]);
+  }
+});
