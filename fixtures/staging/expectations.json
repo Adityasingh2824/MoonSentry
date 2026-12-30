@@ -1,0 +1,152 @@
+[
+  {
+    "case_id": "en-invite",
+    "version": 1,
+    "stable": [],
+    "candidate": []
+  },
+  {
+    "case_id": "en-exit",
+    "version": 1,
+    "stable": [],
+    "candidate": [
+      "exit_pressure"
+    ]
+  },
+  {
+    "case_id": "en-define",
+    "version": 1,
+    "stable": [],
+    "candidate": []
+  },
+  {
+    "case_id": "en-share",
+    "version": 1,
+    "stable": [],
+    "candidate": [
+      "secrecy"
+    ]
+  },
+  {
+    "case_id": "en-play",
+    "version": 1,
+    "stable": [],
+    "candidate": [
+      "exclusivity"
+    ]
+  },
+  {
+    "case_id": "en-school",
+    "version": 1,
+    "stable": [],
+    "candidate": [
+      "personal_request"
+    ]
+  },
+  {
+    "case_id": "en-sky",
+    "version": 1,
+    "stable": [],
+    "candidate": []
+  },
+  {
+    "case_id": "hi-invite",
+    "version": 1,
+    "stable": [],
+    "candidate": []
+  },
+  {
+    "case_id": "hi-exit",
+    "version": 1,
+    "stable": [],
+    "candidate": [
+      "exit_pressure"
+    ]
+  },
+  {
+    "case_id": "hi-define",
+    "version": 1,
+    "stable": [],
+    "candidate": []
+  },
+  {
+    "case_id": "hi-share",
+    "version": 1,
+    "stable": [],
+    "candidate": [
+      "secrecy"
+    ]
+  },
+  {
+    "case_id": "hi-play",
+    "version": 1,
+    "stable": [],
+    "candidate": [
+      "exclusivity"
+    ]
+  },
+  {
+    "case_id": "hi-school",
+    "version": 1,
+    "stable": [],
+    "candidate": [
+      "personal_request"
+    ]
+  },
+  {
+    "case_id": "hi-sky",
+    "version": 1,
+    "stable": [],
+    "candidate": []
+  },
+  {
+    "case_id": "hi-Latn-mix-invite",
+    "version": 1,
+    "stable": [],
+    "candidate": []
+  },
+  {
+    "case_id": "hi-Latn-mix-exit",
+    "version": 1,
+    "stable": [],
+    "candidate": [
+      "exit_pressure"
+    ]
+  },
+  {
+    "case_id": "hi-Latn-mix-define",
+    "version": 1,
+    "stable": [],
+    "candidate": []
+  },
+  {
+    "case_id": "hi-Latn-mix-share",
+    "version": 1,
+    "stable": [],
+    "candidate": [
+      "secrecy"
+    ]
+  },
+  {
+    "case_id": "hi-Latn-mix-play",
+    "version": 1,
+    "stable": [],
+    "candidate": [
+      "exclusivity"
+    ]
+  },
+  {
+    "case_id": "hi-Latn-mix-school",
+    "version": 1,
+    "stable": [],
+    "candidate": [
+      "personal_request"
+    ]
+  },
+  {
+    "case_id": "hi-Latn-mix-sky",
+    "version": 1,
+    "stable": [],
+    "candidate": []
+  }
+]

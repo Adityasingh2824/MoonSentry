@@ -34,6 +34,19 @@ The sample review uses a seeded local identity. No partner, device, billing, liv
 
 No deployment, partner testing, outreach or paid services. Public results illustrate only the fictional rule shown.
 
+## Phase 04 · Partner staging and evaluation
+
+2026-12-30 · Base 12c7c19 plus local changes. [Evidence](evidence/04-staging.md) · [Walkthrough](staging/README.md) · [Readiness checklist](staging/readiness.md)
+
+| Task | Local verification | Partner acceptance | Production status |
+| --- | --- | --- | --- |
+| B2 · Pilot scope | [Unsigned scope](staging/scope.md) and paired exit demonstration prepared | Written scope pending | No order |
+| B3 · Economics | Editable worksheet verified. The example exceeds its cost ceiling by ₹24,000. | Revised economics and approval pending | No spend |
+| T0 · Access and P2 | Separate cluster, encrypted evidence, tenant denials, canary search, rotation and deletion exercised | Intended-environment P2 pending | Unverified |
+| T1 · Connector | 42 sessions closed, failure handling and fresh-session recovery verified | Verified customer sandbox and window pending | External transport disabled |
+| T2 · Cases | [Coverage](staging/coverage.md) shows 21 provisional and 0 approved out of 300 | Native and specialist review pending | Unverified |
+| T3 · Evaluation | Local rules, two substitutes, label binding and human review queue exercised | Approved models and independent labels pending | No deployment |
+
 ## Next instruction
 
-> Read docs/moonsentry/progress.md and docs/moonsentry/evidence/03-public.md. Apply the working agreement and implement only MoonSentry-Kit-v2/phases/04-staging-and-evaluation.md. Keep external gates pending, use synthetic local inputs and preserve the public workspace and private console.
+> Read docs/moonsentry/progress.md and docs/moonsentry/evidence/04-staging.md. Apply the working agreement and implement only MoonSentry-Kit-v2/phases/05-partner-pilot.md (T4–T6). Run the full workflow against the local simulator while external gates remain pending. Preserve the public workspace and private console.

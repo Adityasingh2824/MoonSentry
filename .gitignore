@@ -24,3 +24,5 @@ __pycache__/
 /blueprint-*.png
 /MoonSentry-Kit-v2/
 /MoonSentry-Website-Prompt-v2.md
+
+/outputs/**/*.inspect.ndjson
