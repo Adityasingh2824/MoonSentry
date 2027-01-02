@@ -1,0 +1,24 @@
+name: Trigger an approved staging comparison
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  compare:
+    environment: approved-testing-staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      TESTING_ORIGIN: ${{ vars.TESTING_ORIGIN }}
+      TESTING_SCHEDULE: ${{ vars.TESTING_SCHEDULE }}
+      TESTING_SERVICE_KEY: ${{ secrets.TESTING_SERVICE_KEY }}
+    steps:
+      - name: Submit the workflow run once
+        shell: bash
+        run: |
+          [[ "$TESTING_ORIGIN" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ ]]
+          [[ "$TESTING_SCHEDULE" =~ ^[a-f0-9]{32}$ ]]
+          [[ -n "$TESTING_SERVICE_KEY" ]]
+          curl --silent --show-error --fail --proto '=https' --max-time 20 \
+            --request POST --header "Authorization: Bearer $TESTING_SERVICE_KEY" \
+            --header 'Content-Type: application/json' --data "{\"id\":\"gha-$GITHUB_RUN_ID\"}" \
+            "$TESTING_ORIGIN/extensions/v1/hosted/schedules/$TESTING_SCHEDULE/trigger"

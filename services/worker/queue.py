@@ -3,8 +3,9 @@ from uuid import uuid4
 
 from sqlalchemy import text
 
-from packages.policy.demo import simulate
-from services.settings import EVIDENCE
+from packages.policy.hosted import simulate
+from services import hosted_objects
+from services.settings import EVIDENCE, hosted
 from services.store import transaction
 
 
@@ -29,7 +30,7 @@ def claim(tenant, lease_seconds=30):
                 FROM next_job j WHERE t.tenant_id=j.tenant_id AND t.trial_id=j.trial_id
                 RETURNING t.*
             )
-            SELECT c.*, s.digest AS suite_digest, p.digest AS policy_digest
+            SELECT c.*, s.digest AS suite_digest, p.digest AS policy_digest, p.rules
             FROM claimed c JOIN runs r USING(tenant_id,run_id,product_id,suite_id)
             JOIN suites s USING(tenant_id,suite_id)
             JOIN policies p USING(tenant_id,product_id,policy)
@@ -61,9 +62,13 @@ def finish(job, result):
     with transaction(tenant) as conn:
         if not conn.scalar(text("SELECT 1 FROM trials " + CURRENT + " FOR UPDATE"), job):
             return False
-        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        with path.open("x", encoding="utf8") as dest:
-            json.dump({"replies": result.replies, "matches": result.matches}, dest)
+        data = {"replies": result.replies, "matches": result.matches}
+        if hosted():
+            hosted_objects.write(tenant, job["run_id"], path.name, json.dumps(data).encode())
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            with path.open("x", encoding="utf8") as dest:
+                json.dump(data, dest)
         accepted = conn.execute(text("""
             UPDATE trials SET status=:outcome, lease_until=NULL, reasons=:codes,
                 first_bad_turn=:first, reply_count=:count, evidence_ref=:ref
@@ -71,7 +76,10 @@ def finish(job, result):
                          "codes": result.reasons, "first": result.first_bad_turn,
                          "count": len(result.replies), "ref": ref}).rowcount == 1
         if not accepted:
-            path.unlink()
+            if hosted():
+                hosted_objects.remove_uncommitted(tenant, job["run_id"], path.name)
+            else:
+                path.unlink()
         return accepted
 
 

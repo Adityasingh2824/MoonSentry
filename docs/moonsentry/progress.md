@@ -57,6 +57,17 @@ No deployment, partner testing, outreach or paid services. Public results illust
 | T5 · Review and retest | Blinded fictional adjudication and P1/P2 passed. A/C completed 1,872 trials across 312 scenarios. All 450 C replay trials changed from B, with zero flags and zero incomplete trials. | Native and specialist review, independent labels and intended-environment P2 pending | Release on hold |
 | T6 · Closeout | Private PDF and machine-readable findings, owner roles, linked retest, estimated versus actual local costs and draft recurring offer. | Acceptance, price, named owner and retest date pending | No release decision or order |
 
+## Phase 06 · Hosted testing release candidate
+
+2027-01-02 · Base 899e57a. [Evidence](evidence/06-hosted-testing.md) · [Deployment and recovery guide](hosted.md) · [Release manifest](hosted-release-0.6.0.json)
+
+| Task | Local verification | Partner acceptance | Production status |
+| --- | --- | --- | --- |
+| S1 · Recurring tests | Onboarding and product creation, synthetic playground, A/B and A/C runs, timed schedule, CI event deduplication, cancellation and a review PDF | Partner product, schedule and staging connector pending | Hold |
+| S2 · Accounts and policies | Configured signed assertions, MFA gate, CSRF, scoped keys, rotation and revocation, role and tenant denials, separate policy approver | Real issuer, MFA claims, membership and provider access pending | Hold |
+| S3 · Recovery and deletion | Separate CI/staging clusters, encrypted objects, deletion across restore, session/key invalidation and additive schema compatibility | Intended-environment restore and retention proof pending | Hold |
+| S4 · Candidate release | Native HTTPS smoke, browser and regression checks, worker recovery, prior-version read on upgraded schema and core-only containment | Support owner, approved target and acceptance pending | OCI image and deployment pending |
+
 ## Next instruction
 
-> Read docs/moonsentry/progress.md and docs/moonsentry/evidence/05-partner-pilot.md. Apply the working agreement and implement only MoonSentry-Kit-v2/phases/06-hosted-testing.md (S1–S4). Carry forward the local simulator comparison and retest evidence. Exercise deployment and identity changes locally unless the prerequisites and explicit authorisation for an intended environment are recorded. Keep the public workspace, private console, v0.1.0 contract, live protection and billing boundaries.
+> Read docs/moonsentry/progress.md and docs/moonsentry/evidence/06-hosted-testing.md. Apply the working agreement and implement only MoonSentry-Kit-v2/phases/07-runtime-and-sdks.md (R1–R5). Exercise runtime boundaries strictly with the local synthetic adapters until the stated device, provider and live prerequisites are independently verified. Preserve the hosted testing candidate, existing v0.1.0 contract and public workspace. Keep billing disabled and do not deploy without separate authorisation.

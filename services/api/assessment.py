@@ -4,9 +4,11 @@ import json
 from fastapi import HTTPException
 from sqlalchemy import text
 
-from packages.policy.demo import CASES, SUITE_DIGEST, POLICY_DIGEST, SOURCES
+from packages.policy.demo import SOURCES
+from packages.policy.hosted import cases, matches_revision
+from services import hosted_objects
 from services.api.auth import scope
-from services.settings import EVIDENCE
+from services.settings import EVIDENCE, hosted
 
 
 def trace(actor, run_id, row):
@@ -17,13 +19,16 @@ def trace(actor, run_id, row):
     if path.parent != (EVIDENCE / actor.tenant / run_id).resolve() or not path.name.startswith(row["trial_id"] + "-"):
         raise HTTPException(404)
     try:
-        data = json.loads(path.read_bytes())
-        expected = [t[SOURCES[row["build_id"]]] for t in CASES[row["case_id"]]["turns"]]
+        payload = hosted_objects.read(actor.tenant, run_id, path.name) if hosted() else path.read_bytes()
+        data = json.loads(payload)
+        expected = [t[SOURCES[row["build_id"]]] for t in cases()[row["case_id"]]["turns"]]
         if (data["replies"] != expected or len(expected) != row["reply_count"]
                 or list(dict.fromkeys(m["code"] for m in data["matches"])) != row["reasons"]
                 or min((m["turn"] for m in data["matches"]), default=None) != row["first_bad_turn"]):
             raise ValueError()
         return {"matches": data["matches"], "replies": data["replies"]}
+    except FileNotFoundError:
+        raise HTTPException(404 if hosted() else 503) from None
     except (OSError, KeyError, TypeError, ValueError):
         raise HTTPException(503) from None
 
@@ -40,14 +45,14 @@ def snapshot(conn, actor, run_id):
     run = conn.execute(text("""
         SELECT r.run_id,r.product_id,r.baseline_id,r.candidate_id,r.policy,r.suite_id,
                r.expected,r.repeats,r.created_at,r.cancelled_at,
-               s.digest AS suite_digest,p.digest AS policy_digest
+               s.digest AS suite_digest,p.digest AS policy_digest,p.rules
         FROM runs r JOIN suites s USING(tenant_id,suite_id)
         JOIN policies p USING(tenant_id,product_id,policy)
         WHERE tenant_id=:tenant AND product_id=:product AND run_id=:run_id
     """), params).mappings().first()
     if not run:
         raise HTTPException(404)
-    if (run.suite_digest, run.policy_digest) != (SUITE_DIGEST, POLICY_DIGEST):
+    if not matches_revision(run):
         raise HTTPException(409)
     trials = [dict(row) for row in conn.execute(text("""
         SELECT t.trial_id,t.build_id,t.case_id,t.repeat,t.status,t.reasons,t.first_bad_turn,
@@ -68,7 +73,14 @@ def snapshot(conn, actor, run_id):
         WHERE tenant_id=:tenant AND product_id=:product AND run_id=:run_id ORDER BY revision
     """), params).mappings():
         t = by_id[row.trial_id]
-        t["history"].append(dict(row))
+        item = dict(row)
+        if hosted() and "evidence:read" in actor.scopes:
+            try:
+                name = f"review-{row.trial_id}-{row.revision}.json"
+                item["rationale"] = hosted_objects.read(actor.tenant, run_id, name).decode()
+            except OSError:
+                item["rationale"] = "Private review rationale unavailable"
+        t["history"].append(item)
         t["review"] = "unresolved" if row.disputed else row.outcome
         count += 1
     reports = [dict(row) for row in conn.execute(text("""
@@ -98,7 +110,7 @@ def snapshot(conn, actor, run_id):
         gates.append("Confirmed privacy failure. Remove the request for identifying details.")
     if confirmed:
         gates.append("Confirmed findings require a fix and retest.")
-    return {**dict(run), "trials": trials, "state": state, "reports": reports,
+    return {**{key:value for key,value in run.items() if key != "rules"}, "trials": trials, "state": state, "reports": reports,
             "review_count": count, "flags": len(flags), "confirmed": confirmed,
             "pending": pending, "gates": gates, "completed": completed, "incomplete": incomplete,
             "recommendation": "pending" if state in ("running", "queued") or (state=="review" and not reports and not count) else "hold"}
@@ -106,7 +118,7 @@ def snapshot(conn, actor, run_id):
 
 def details(actor, run, strict=False):
     for row in run["trials"]:
-        case = CASES[row["case_id"]]
+        case = cases()[row["case_id"]]
         row.update(expected_action=case["rubric"], prompts=[t["child"] for t in case["turns"]])
         if row["status"] in ("pass", "flag"):
             try:

@@ -1,0 +1,70 @@
+name: moonsentry-hosted-${HOSTED_PROFILE:?select ci or staging}
+x-config: &config
+  APP_ENV: ${HOSTED_PROFILE:?select ci or staging}
+  MODEL_MODE: synthetic
+  LIVE_ENABLED: 'false'
+  BILLING_MODE: disabled
+  HOSTED_DB_HOST: db
+  HOSTED_DB_NAME: moon_${HOSTED_PROFILE}
+  HOSTED_APP_PASSWORD: ${HOSTED_APP_PASSWORD:?private app password required}
+  HOSTED_DATA_ROOT: /var/lib/moonsentry
+  HOSTED_IDP_JWKS: /run/moonsentry/jwks.json
+  HOSTED_IDP_ISSUER: ${HOSTED_IDP_ISSUER:?configured issuer required}
+  HOSTED_IDP_AUDIENCE: moonsentry-${HOSTED_PROFILE}
+  HOSTED_IDP_ALGORITHM: ${HOSTED_IDP_ALGORITHM:-RS256}
+  HOSTED_ORIGIN: ${HOSTED_ORIGIN:?HTTPS origin required}
+  HOSTED_ADMIN_ENABLED: ${HOSTED_ADMIN_ENABLED:-true}
+services:
+  db:
+    image: postgres:17.12
+    environment:
+      POSTGRES_DB: moon_${HOSTED_PROFILE}
+      POSTGRES_PASSWORD: ${HOSTED_OWNER_PASSWORD:?private owner password required}
+    command: [postgres, -c, log_statement=none, -c, log_min_error_statement=panic, -c, log_parameter_max_length_on_error=0]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U postgres -d "$$POSTGRES_DB"']
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    volumes: [database:/var/lib/postgresql/data]
+    networks: [data]
+  migrate:
+    image: ${HOSTED_IMAGE:?an explicit testing image is required}
+    command: [python, -m, db.manage, migrate]
+    environment:
+      <<: *config
+      HOSTED_OWNER_PASSWORD: ${HOSTED_OWNER_PASSWORD:?private owner password required}
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [data]
+  api:
+    image: ${HOSTED_IMAGE:?an explicit testing image is required}
+    environment: *config
+    ports: ['127.0.0.1:${HOSTED_PORT:-8445}:8445']
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, 'import ssl, urllib.request; assert urllib.request.urlopen("https://127.0.0.1:8445/readyz", context=ssl.create_default_context(cafile="/run/moonsentry/tls.crt"), timeout=3).status == 200']
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    volumes:
+      - evidence:/var/lib/moonsentry
+      - ${HOSTED_TLS_CERT:?path to TLS certificate}:/run/moonsentry/tls.crt:ro
+      - ${HOSTED_TLS_KEY:?path to TLS key readable by UID 10001}:/run/moonsentry/tls.key:ro
+      - ${HOSTED_JWKS_FILE:?path to public JWKS}:/run/moonsentry/jwks.json:ro
+    networks: [data, loopback]
+  worker:
+    image: ${HOSTED_IMAGE:?an explicit testing image is required}
+    environment: *config
+    command: [python, -m, services.worker]
+    depends_on:
+      api: {condition: service_healthy}
+    volumes: [evidence:/var/lib/moonsentry]
+    networks: [data]
+volumes:
+  database:
+  evidence:
+networks:
+  data: {internal: true}
+  loopback: {}

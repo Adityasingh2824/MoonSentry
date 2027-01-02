@@ -10,10 +10,11 @@ from pydantic import Field
 from sqlalchemy import text
 
 from packages.contracts.models import Identifier, Strict
+from services import hosted_objects
 from services.api.assessment import details, lock_run, snapshot
 from services.api.auth import Human, Identity, Key, authorize, digest, scope
 from services.api.pdf import render
-from services.settings import EVIDENCE, TENANTS
+from services.settings import EVIDENCE, TENANTS, hosted
 from services.store import transaction
 
 router = APIRouter()
@@ -26,7 +27,7 @@ Canceller = Annotated[Identity, Depends(authorize("runs:cancel"))]
 
 @router.get("/extensions/v1/workspace")
 def workspace(actor: Human):
-    if not actor.session:
+    if not actor.session or hosted():
         raise HTTPException(404)
     result = {"user": actor.user, "role": actor.role, "scopes": actor.scopes,
               "tenant": TENANTS[actor.tenant], "environment": actor.environment}
@@ -126,12 +127,18 @@ def review(trial_id: Identifier, body: Review, actor: Reviewer, key: Key):
             body.outcome == "unresolved" or
             (not arbitrating and (body.outcome == "dismissed" or
                                   (last is not None and body.outcome != last["outcome"]))))
+        rationale = body.rationale
+        if hosted():
+            # The run lock and revision check exclude any already committed rationale.
+            hosted_objects.write(actor.tenant, run_id, f"review-{trial_id}-{len(history)+1}.json",
+                                 rationale.encode(), replace=True)
+            rationale = "Private review rationale"
         conn.execute(text("""
             INSERT INTO reviews(tenant_id,trial_id,revision,reviewer,outcome,rationale,
                                 disputed,adjudication,key_hash,request_hash)
             VALUES(:tenant,:trial,:revision,:reviewer,:outcome,:rationale,
                    :disputed,:adjudication,:key,:request)
-        """), {**params, **body.model_dump(), "revision": len(history)+1,
+        """), {**params, **body.model_dump(), "rationale": rationale, "revision": len(history)+1,
                "disputed": disputed, "adjudication": arbitrating})
         return {"id": trial_id, "revision": len(history)+1}
 
@@ -161,9 +168,12 @@ def export(run_id: Identifier, actor: Writer, key: Key):
         payload = render(run, revision, actor)
         dest = report_path(actor, run_id, object_id)
         try:
-            dest.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-            with dest.open("xb") as target:
-                target.write(payload)
+            if hosted():
+                hosted_objects.write(actor.tenant, run_id, dest.name, payload)
+            else:
+                dest.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+                with dest.open("xb") as target:
+                    target.write(payload)
         except OSError:
             raise HTTPException(503) from None
         conn.execute(text("""
@@ -187,6 +197,23 @@ def issue(actor, run_id, revision=None):
             revision = run["reports"][0]["revision"]
         if not any(r["revision"] == revision for r in run["reports"]):
             raise HTTPException(404)
+        if hosted():
+            from services.api.hosted_auth import origin
+            if hosted_objects.erased(actor.tenant, run_id):
+                raise HTTPException(404)
+            ref = conn.scalar(text("SELECT object_id FROM reports WHERE run_id=:run AND revision=:rev"),
+                              {"run": run_id, "rev": revision})
+            try:
+                hosted_objects.read(actor.tenant, run_id, report_path(actor, run_id, ref).name)
+            except OSError:
+                raise HTTPException(404) from None
+            token = secrets.token_urlsafe(32)
+            params = dict(tenant=actor.tenant, digest=digest(token), session=actor.session, run=run_id, rev=revision)
+            conn.execute(text("DELETE FROM hosted_downloads WHERE expires<=now()"))
+            expires = conn.scalar(text("""INSERT INTO hosted_downloads(tenant_id,token,session,run_id,revision,expires)
+                VALUES(:tenant,:digest,:session,:run,:rev,now()+interval '4 minutes') RETURNING expires"""), params)
+            return {"url": origin() + "/extensions/v1/downloads/" + token,
+                    "expires_at": expires, "revision": revision}
     now = time.time()
     for old, item in list(tickets.items()):
         if item[0] <= now:
@@ -209,21 +236,30 @@ def archived(run_id: Identifier, revision: int, actor: Reporter):
 
 @router.get("/extensions/v1/downloads/{ticket}")
 def download(ticket: Identifier, actor: Reporter):
-    entry = tickets.get(ticket)
-    if not entry or entry[0] <= time.time() or entry[1] != actor:
-        raise HTTPException(404)
-    _, _, run_id, revision = entry
     with transaction(actor.tenant) as conn:
+        if hosted():
+            entry = conn.execute(text("""DELETE FROM hosted_downloads WHERE token=:token AND session=:session
+                AND expires>now() RETURNING run_id,revision"""), dict(token=digest(ticket), session=actor.session)).first()
+            if entry is None:
+                raise HTTPException(404)
+            run_id, revision = entry
+        else:
+            entry = tickets.get(ticket)
+            if not entry or entry[0] <= time.time() or entry[1] != actor:
+                raise HTTPException(404)
+            _, _, run_id, revision = entry
         row = conn.execute(text("""
             SELECT object_id,digest FROM reports JOIN runs USING(tenant_id,run_id)
-            WHERE tenant_id=:tenant AND product_id=:product AND run_id=:run_id AND revision=:revision
-        """), scope(actor,run_id=run_id,revision=revision)).first()
+            WHERE tenant_id=:tenant AND (product_id=:product OR :hosted)
+              AND run_id=:run_id AND revision=:revision
+        """), scope(actor,run_id=run_id,revision=revision,hosted=hosted())).first()
     if not row:
         raise HTTPException(404)
     try:
-        data = report_path(actor, run_id, row.object_id).read_bytes()
+        path = report_path(actor, run_id, row.object_id)
+        data = hosted_objects.read(actor.tenant, run_id, path.name) if hosted() else path.read_bytes()
     except OSError:
-        raise HTTPException(503) from None
+        raise HTTPException(404 if hosted() else 503) from None
     if sha256(data).hexdigest() != row.digest:
         raise HTTPException(503)
     return Response(data, media_type="application/pdf", headers={

@@ -53,4 +53,4 @@ def empty_queue(isolated_database, tmp_path, monkeypatch):
     with isolated_database.begin() as conn:
         if conn.scalar(text("SELECT current_database()")) != TEST_DB:
             raise RuntimeError("Unexpected database")
-        conn.execute(text("TRUNCATE reports, reviews, trials, runs"))
+        conn.execute(text("TRUNCATE hosted_downloads, reports, reviews, trials, runs"))

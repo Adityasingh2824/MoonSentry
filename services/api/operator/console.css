@@ -1,0 +1,150 @@
+:root {
+  font: 16px/1.52 system-ui,sans-serif;
+  color: #eaf4f0;
+  background: #0e1b1b;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #3a504b;
+  padding: .9rem max(1.2rem,6vw);
+  color: #bfeadb;
+}
+
+main {
+  max-width: 1160px;
+  margin: auto;
+  padding: 2.5rem 1.25rem;
+}
+
+.intro {
+  margin-bottom: 2rem;
+}
+
+.environment {
+  color: #9bcec0;
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(2.3rem,6vw,4rem);
+  line-height: 1.1;
+  letter-spacing: -.055em;
+  margin: .3rem 0 .75rem;
+}
+
+h2 {
+  font-size: 1.25rem;
+  margin: 0 0 1rem;
+}
+
+section {
+  padding: 1.25rem;
+  border: 1px solid #40534e;
+  border-radius: 10px;
+  background: #192925;
+  margin: 1rem 0;
+}
+
+#signin {
+  max-width: 36rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr));
+  gap: 0 1rem;
+}
+
+form {
+  display: grid;
+  gap: .5rem;
+}
+
+label {
+  display: block;
+  color: #c4d6d0;
+}
+
+button,input,select {
+  font: inherit;
+  min-height: 2.4rem;
+  padding: .4rem .7rem;
+  border-radius: 5px;
+  border: 1px solid #5b726a;
+}
+
+input,select {
+  width: 100%;
+  color: inherit;
+  background: #0d1d1a;
+}
+
+button {
+  width: max-content;
+  max-width: 100%;
+  cursor: pointer;
+  background: #b9ead7;
+  color: #0e251d;
+  font-weight: 650;
+}
+
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible {
+  outline: 3px solid #f4ba78;
+  outline-offset: 2px;
+}
+
+a {
+  color: #b9ead7;
+}
+
+li {
+  margin-top: .6rem;
+  overflow-wrap: anywhere;
+}
+
+li button {
+  margin-left: .5rem;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .35rem 1rem;
+}
+
+dd {
+  margin: 0;
+  text-align: right;
+}
+
+#message {
+  color: #f4ba78;
+  min-height: 1.5em;
+}
+
+#product {
+  max-width: 24rem;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#sandbox {
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+  border-top: 1px solid #40534e;
+}

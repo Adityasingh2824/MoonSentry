@@ -7,13 +7,13 @@ from hashlib import sha256
 from threading import Lock
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from packages.contracts.models import Strict
-from services.settings import TENANTS, require_fixture
+from services.settings import TENANTS, hosted, require_testing
 
-require_fixture()
+require_testing()
 router = APIRouter()
 READ = ("runs:read", "evidence:read")
 SCOPES = {
@@ -25,10 +25,10 @@ SCOPES = {
 }
 PROFILES = {"developer": "developer", "reviewer": "reviewer", "specialist": "reviewer",
             "admin": "admin", "billing": "billing"}
-tokens = {tenant: os.environ[f"{tenant.upper()}_TOKEN"] for tenant in TENANTS}
-gateway = os.environ["CONSOLE_GATEWAY"]
-if len(set([gateway, *tokens.values()])) != len(tokens)+1 or any(
-        len(t) < 32 or not t.isascii() for t in [gateway, *tokens.values()]):
+tokens = {} if hosted() else {tenant: os.environ[f"{tenant.upper()}_TOKEN"] for tenant in TENANTS}
+gateway = "" if hosted() else os.environ["CONSOLE_GATEWAY"]
+if not hosted() and (len(set([gateway, *tokens.values()])) != len(tokens)+1 or any(
+        len(t) < 32 or not t.isascii() for t in [gateway, *tokens.values()])):
     raise RuntimeError("Use distinct generated local credentials")
 
 
@@ -40,10 +40,11 @@ class Identity:
     session: str
     product: str = "story"
     environment: str = "local"
+    permissions: tuple[str, ...] | None = None
 
     @property
     def scopes(self):
-        return SCOPES[self.role]
+        return SCOPES[self.role] if self.permissions is None else self.permissions
 
 
 def digest(value):
@@ -66,7 +67,10 @@ sessions = {}
 lock = Lock()
 
 
-def identify(auth: Bearer):
+def identify(request: Request, auth: Bearer):
+    if hosted():
+        from services.api.hosted_auth import identify as hosted_identity
+        return hosted_identity(request, auth)
     if os.environ.get("APP_ENV") != "local" or not auth or not auth.credentials.isascii():
         raise HTTPException(401)
     for tenant, token in tokens.items():

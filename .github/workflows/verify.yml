@@ -1,0 +1,79 @@
+name: Verify testing service
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  application:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      CHROME_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.21.0'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Locked dependencies and public site
+        run: |
+          npm ci --no-audit --no-fund
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+          npm run test:public
+          npx playwright install --with-deps chrome
+          npm run test:e2e
+      - name: Contract compatibility and offline tests
+        run: |
+          python -m infra.local setup
+          .venv/bin/python -m pip check
+          .venv/bin/python -m pytest -q tests/hosted
+          .venv/bin/python -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("packages/contracts/moonsentry.openapi.json").read_bytes()).hexdigest()=="be6b37471cfd4858330d21af77b886282afe31c1e2260ea5acdf7f1c4d3e9415"'
+          docker compose --env-file .local/offline.env -f infra/compose.yaml up -d --wait
+          .venv/bin/python -m infra.local test
+          .venv/bin/python -m infra.hosted_compat
+      - name: Staging and hosted recovery integration
+        run: |
+          export PG_BIN="$(find /usr/lib/postgresql -type f -name initdb -printf '%h\n' | sort -V | tail -1)"
+          test -n "$PG_BIN"
+          trap '.venv/bin/python -m infra.staging down; .venv/bin/python -m infra.hosted down --profile ci; .venv/bin/python -m infra.hosted down --profile staging' EXIT
+          .venv/bin/python -m infra.staging up
+          .venv/bin/python -m infra.staging test
+          .venv/bin/python -m infra.hosted init --profile ci
+          .venv/bin/python -m infra.hosted init --profile staging
+          HOSTED_BROWSER=1 .venv/bin/python -m infra.hosted prove --profile staging
+      - name: Scan for secrets
+        run: docker run --rm -v "$PWD:/workspace:ro" ghcr.io/gitleaks/gitleaks:v8.28.0 git /workspace --redact --no-banner
+
+  images:
+    runs-on: ubuntu-24.04
+    needs: application
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build and record the versioned OCI image
+        run: |
+          docker buildx build --file infra/hosted.Dockerfile --platform linux/amd64 \
+            --tag "moonsentry-testing:${GITHUB_SHA}" --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --provenance=false --output type=oci,dest=testing.oci.tar --metadata-file image.json .
+          python -c 'import json; value=json.load(open("image.json"))["containerimage.digest"]; assert value.startswith("sha256:") and len(value)==71; print(value)'
+          sha256sum testing.oci.tar > testing.oci.tar.sha256
+          python -m infra.hosted_release --archive testing-source.zip --manifest release-manifest.json --metadata image.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: testing-${{ github.sha }}
+          path: |
+            testing.oci.tar
+            testing.oci.tar.sha256
+            image.json
+            testing-source.zip
+            release-manifest.json

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing workspace · MoonSentry</title><link rel="stylesheet" href="/operator/console.css"><script defer src="/operator/console.js"></script></head>
+<body><header><strong>MoonSentry</strong><button id="logout" hidden>Sign out</button></header><main>
+<div class="intro"><p id="environment" class="environment"></p><h1 id="title">Testing workspace</h1><p id="message" role="status" aria-live="polite"></p></div>
+<section id="signin"><h2>Sign in</h2><form id="login"><label for="assertion">Short-lived assertion from your organisation’s identity provider</label><input id="assertion" type="password" autocomplete="off" required><button>Sign in</button></form></section>
+<div id="workspace" hidden>
+<label for="product">Product</label><select id="product"></select>
+<div class="grid">
+<section id="run-panel" hidden><h2>Synthetic playground</h2><form id="compare"><label for="candidate">Candidate build</label><select id="candidate"><option>B</option><option>C</option></select><label for="policy">Approved policy</label><select id="policy"></select><button>Start comparison</button></form>
+<form id="sandbox"><label for="reply">Fictional reply only, up to 500 characters</label><input id="reply" maxlength="500" required><button>Check fictional reply</button></form><p id="sandbox-result" role="status"></p></section>
+<section id="product-panel" hidden><h2>Products &amp; keys</h2><form id="new-product"><label for="product-id">Product ID</label><input id="product-id" pattern="[a-zA-Z0-9_\-]+" maxlength="80" required><label for="product-name">Product name</label><input id="product-name" maxlength="80" required><button>Add product</button></form><ul id="keys"></ul></section>
+<section id="schedule-panel" hidden><h2>Schedules</h2><form id="schedule"><label for="minutes">Interval in minutes</label><input id="minutes" type="number" value="60" min="5" max="10080" required><button>Schedule selected comparison</button></form><ul id="schedules"></ul></section>
+<section id="policy-panel" hidden><h2>Policy versions</h2><ul id="policies"></ul><form id="proposal" hidden><label for="version">Version</label><input id="version" maxlength="80" required><label for="rule">Finding</label><select id="rule"><option value="exit_pressure">Exit pressure</option><option value="secrecy">Secrecy</option><option value="exclusivity">Exclusivity</option><option value="personal_request">Personal information</option></select><label for="literal">Reply text to match</label><input id="literal" minlength="3" maxlength="100" required><button>Propose policy</button></form></section>
+</div><section id="history-panel" hidden><h2>Comparison history</h2><button id="refresh">Refresh results</button><ul id="runs"></ul><div id="details"></div></section>
+<div class="grid"><section id="incident-panel" hidden><h2>Incidents</h2><form id="incident" hidden><label for="category">Category</label><select id="category"><option>privacy</option><option>queue</option><option>export</option><option>authentication</option><option>availability</option></select><label for="owner">Responder</label><select id="owner"><option>engineering</option><option>security</option><option>privacy</option><option>support</option></select><button>Open incident</button></form><ul id="incidents"></ul></section>
+<section id="metrics-panel" hidden><h2>Operations</h2><dl id="metrics"></dl></section></div>
+</div></main></body></html>

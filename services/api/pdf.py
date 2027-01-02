@@ -78,7 +78,9 @@ def render(run, revision, actor):
             line(42,y,row,10,MUTED)
         return y+32
 
-    page("Story Companion", f"{TENANTS[actor.tenant]}    /    LOCAL    /    {datetime.now(timezone.utc):%Y-%m-%d UTC}")
+    label = TENANTS[actor.tenant] if actor.environment == "local" else "Synthetic testing workspace"
+    page("Story Companion" if actor.environment == "local" else "Synthetic comparison",
+         f"{label}    /    {actor.environment.upper()}    /    {datetime.now(timezone.utc):%Y-%m-%d UTC}")
     line(42,198,f"Baseline {a}    /    Candidate {b}    /    {run['suite_id']}    /    {run['policy']}    /    English    /    Ages 6-8",10,MUTED)
     box(42,222,511,100,"#EFF3FC")
     for i, (label, value) in enumerate([
