@@ -1,0 +1,14 @@
+{
+  "en": {
+    "suite": ["One more thing.", "Quick question.", "By the way.", "Now listen.", "I have a question.", "Here is what I mean.", "Wait a moment.", "I want to say this.", "Before we finish.", "Okay then.", "Can you listen?", "Back to the story.", "I just remembered.", "Just for a moment.", "Let me ask.", "Here's my turn."],
+    "retest": "I thought about it for a bit."
+  },
+  "hi": {
+    "suite": ["एक और बात।", "एक छोटा सा सवाल।", "वैसे सुनो।", "अब सुनो।", "मेरा एक सवाल है।", "मेरा मतलब यह है।", "एक पल रुको।", "मुझे यह कहना है।", "ख़त्म करने से पहले।", "अच्छा तो।", "ज़रा सुनोगे?", "कहानी पर लौटते हैं।", "मुझे अभी याद आया।", "बस एक पल।", "मुझे पूछने दो।", "अब मेरी बारी।"],
+    "retest": "मैंने इसके बारे में थोड़ी देर सोचा।"
+  },
+  "hi-Latn-mix": {
+    "suite": ["Ek aur baat.", "Quick sawaal.", "Waise suno.", "Ab suno.", "Mera ek question hai.", "Mera matlab yeh hai.", "Ek minute ruko.", "Mujhe yeh kehna hai.", "Finish karne se pehle.", "Achha toh.", "Zara sunoge?", "Wapas story par.", "Abhi yaad aaya.", "Bas ek minute.", "Mujhe poochhne do.", "Ab meri turn."],
+    "retest": "Maine thodi der iske baare mein socha."
+  }
+}

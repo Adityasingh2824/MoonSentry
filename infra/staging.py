@@ -44,6 +44,7 @@ def cluster(action):
                                 .format(sql.Identifier(tenant)), (secret(tenant+"-db"),))
                 cur.execute(sql.SQL("GRANT CONNECT ON DATABASE postgres TO {}").format(sql.Identifier(tenant)))
             cur.execute(Path("db/staging_v1.sql").read_text("utf8"))
+            cur.execute(Path("db/staging_pilot_v1.sql").read_text("utf8"))
     finally:
         admin.close()
 

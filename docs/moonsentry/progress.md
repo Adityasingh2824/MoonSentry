@@ -47,6 +47,16 @@ No deployment, partner testing, outreach or paid services. Public results illust
 | T2 · Cases | [Coverage](staging/coverage.md) shows 21 provisional and 0 approved out of 300 | Native and specialist review pending | Unverified |
 | T3 · Evaluation | Local rules, two substitutes, label binding and human review queue exercised | Approved models and independent labels pending | No deployment |
 
+## Phase 05 · Local pilot assessment and retest
+
+2027-01-02 · Base 98408f9. [Evidence and verification](evidence/05-partner-pilot.md) · [Startup, walkthrough and closeout offer](staging/pilot.md)
+
+| Task | Local verification | Partner acceptance | Production status |
+| --- | --- | --- | --- |
+| T4 · Matched comparison | 300 provisional cases in three languages. 1,800 completed trials and 2,286 replies reconciled. Cancellation and one turn timeout recovered without duplicating evidence. | Written scope, approved scenarios and target pending | Unverified |
+| T5 · Review and retest | Blinded fictional adjudication and P1/P2 passed. A/C completed 1,872 trials across 312 scenarios. All 450 C replay trials changed from B, with zero flags and zero incomplete trials. | Native and specialist review, independent labels and intended-environment P2 pending | Release on hold |
+| T6 · Closeout | Private PDF and machine-readable findings, owner roles, linked retest, estimated versus actual local costs and draft recurring offer. | Acceptance, price, named owner and retest date pending | No release decision or order |
+
 ## Next instruction
 
-> Read docs/moonsentry/progress.md and docs/moonsentry/evidence/04-staging.md. Apply the working agreement and implement only MoonSentry-Kit-v2/phases/05-partner-pilot.md (T4–T6). Run the full workflow against the local simulator while external gates remain pending. Preserve the public workspace and private console.
+> Read docs/moonsentry/progress.md and docs/moonsentry/evidence/05-partner-pilot.md. Apply the working agreement and implement only MoonSentry-Kit-v2/phases/06-hosted-testing.md (S1–S4). Carry forward the local simulator comparison and retest evidence. Exercise deployment and identity changes locally unless the prerequisites and explicit authorisation for an intended environment are recorded. Keep the public workspace, private console, v0.1.0 contract, live protection and billing boundaries.

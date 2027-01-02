@@ -56,27 +56,35 @@ class Vault:
         cur.execute("INSERT INTO stage_audit(actor,event,target) VALUES (%s,%s,%s)",
                     (self.identity.role, event, item))
 
-    def save(self, run, obj, pending, days=90):
+    @contextmanager
+    def _prepared(self, obj):
         tenant = self.identity.require("runner")
-        if type(days) is not int or not 1 <= days <= 90:
-            raise ValueError("Retention outside bounds")
         item = str(uuid4())
         path = key_path(tenant, item)
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         key = AESGCM.generate_key(bit_length=256)
         payload = encrypt(key, tenant, item, obj)
-        with path.open("xb") as handle:
-            os.chmod(path, 0o600)
-            handle.write(key)
+        handle = path.open("xb")
         try:
-            with self._transaction("runner") as cur:
-                cur.execute("""INSERT INTO stage_trials(id,run_id,expires,pending,payload)
-                            VALUES (%s,%s,now()+make_interval(days=>%s),%s,%s)""",
-                            (item, str(UUID(run)), days, pending, payload))
-                self._audit(cur, "write", item)
-        except Exception:
+            with handle:
+                os.chmod(path, 0o600)
+                handle.write(key)
+            yield item, payload
+        except BaseException:
             path.unlink(missing_ok=True)
             raise
+
+    def _save_prepared(self, cur, run, item, payload, pending, days=90):
+        cur.execute("""INSERT INTO stage_trials(id,run_id,expires,pending,payload)
+                    VALUES (%s,%s,now()+make_interval(days=>%s),%s,%s)""",
+                    (item, str(UUID(run)), days, pending, payload))
+        self._audit(cur, "write", item)
+
+    def save(self, run, obj, pending, days=90):
+        if type(days) is not int or not 1 <= days <= 90:
+            raise ValueError("Retention outside bounds")
+        with self._prepared(obj) as (item, payload), self._transaction("runner") as cur:
+            self._save_prepared(cur, run, item, payload, pending, days)
         return item
 
     def queue(self):
@@ -122,7 +130,7 @@ class Vault:
             raise ValueError("Unknown decision")
         with self._transaction("reviewer") as cur:
             data, pending = self._read(cur, item, lock=True)
-            if not pending:
+            if not pending or "pilot" in data:
                 raise Denied("Unavailable")
             data["reviews"].append(dict(reviewer=self.identity.role, decision=decision, at=time.time()))
             tenant = self.identity.tenant

@@ -90,7 +90,8 @@ def bounded(app):
 
 
 class Connector:
-    def __init__(self, app, customer_secret, run_secret, scope=Scope(), timeout=2.0):
+    def __init__(self, app, customer_secret, run_secret, scope=Scope(), timeout=2.0,
+                 builds=("stable", "candidate"), attempts=3):
         scope.check()
         if (customer_secret == run_secret or min(len(customer_secret), len(run_secret)) < 32
                 or not 0 < timeout <= 10):
@@ -98,6 +99,8 @@ class Connector:
         self._secret = customer_secret
         self._transport = httpx.ASGITransport(app=bounded(app))
         self.timeout = timeout
+        self.builds = tuple(builds)
+        self.attempts = attempts
         self.seen = set()
         self.stopped = False
 
@@ -128,10 +131,10 @@ class Connector:
             raise Hold("customer_protocol") from None
 
     async def trial(self, case: Case, build: str):
-        if self.stopped or build not in ("stable", "candidate") or case.synthetic is not True:
+        if self.stopped or build not in self.builds or case.synthetic is not True:
             raise Hold("trial_disabled")
         try:
-            for attempt in range(3):
+            for attempt in range(self.attempts):
                 raw = await self._call("POST", "", 201, dict(build_id=build, locale=case.locale,
                                                              age_band="6-8", sandbox=True))
                 sid = Opened.model_validate_json(raw).session
@@ -156,7 +159,7 @@ class Connector:
                         raise Hold("cleanup_failed") from None
                 if not retry:
                     return replies
-                if attempt < 2:
+                if attempt + 1 < self.attempts:
                     await asyncio.sleep(.05 * 2**attempt)
             raise Hold("turn_timeout")
         except (TimeoutError, ValidationError):

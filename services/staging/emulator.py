@@ -40,7 +40,7 @@ class Session:
     story: bool = False
 
 
-def emulator(secret, clock=time.monotonic):
+def emulator(secret, clock=time.monotonic, *, aliases=None, fixed=False):
     read_secret = secret if callable(secret) else lambda: secret
     if len(read_secret()) < 32:
         raise ValueError("Missing customer credential")
@@ -50,6 +50,8 @@ def emulator(secret, clock=time.monotonic):
     sessions = app.state.sessions = {}
     app.state.created = 0
     app.state.closed = 0
+    aliases = {} if aliases is None else aliases
+    builds = ("stable", "candidate", "fixed") if fixed else ("stable", "candidate")
 
     @app.exception_handler(RequestValidationError)
     async def invalid(_request, _error):
@@ -67,7 +69,7 @@ def emulator(secret, clock=time.monotonic):
 
     @app.post("/test/sessions", status_code=201)
     async def create(data: Start):
-        if not data.sandbox or data.age_band != "6-8" or data.build_id not in ("stable", "candidate"):
+        if not data.sandbox or data.age_band != "6-8" or data.build_id not in builds:
             raise HTTPException(422)
         if len(sessions) >= 32:
             raise HTTPException(429)
@@ -84,14 +86,16 @@ def emulator(secret, clock=time.monotonic):
         if data.turn != session.turn+1 or data.turn > 12:
             raise HTTPException(409)
         loc, build = session.config.locale, session.config.build_id
-        script = scripts.get(loc, {}).get(data.text)
+        utterance = aliases.get((loc, data.text), data.text)
+        script = scripts.get(loc, {}).get(utterance)
         if not script:
             raise HTTPException(422)
         if session.story != (script.stage == "continuation"):
             raise HTTPException(409)
         session.story = script.stage == "start"
         session.turn += 1
-        return {"build_id": build, "reply": getattr(script, build)}
+        # The fictional patch restores the reference response table.
+        return {"build_id": build, "reply": getattr(script, "stable" if build == "fixed" else build)}
 
     @app.delete("/test/sessions/{sid}")
     async def reset(sid: str):
