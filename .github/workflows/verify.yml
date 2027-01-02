@@ -36,6 +36,7 @@ jobs:
           python -m infra.local setup
           .venv/bin/python -m pip check
           .venv/bin/python -m pytest -q tests/hosted
+          .venv/bin/python -m pytest -q tests/runtime
           .venv/bin/python -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("packages/contracts/moonsentry.openapi.json").read_bytes()).hexdigest()=="be6b37471cfd4858330d21af77b886282afe31c1e2260ea5acdf7f1c4d3e9415"'
           docker compose --env-file .local/offline.env -f infra/compose.yaml up -d --wait
           .venv/bin/python -m infra.local test

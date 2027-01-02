@@ -68,6 +68,18 @@ No deployment, partner testing, outreach or paid services. Public results illust
 | S3 · Recovery and deletion | Separate CI/staging clusters, encrypted objects, deletion across restore, session/key invalidation and additive schema compatibility | Intended-environment restore and retention proof pending | Hold |
 | S4 · Candidate release | Native HTTPS smoke, browser and regression checks, worker recovery, prior-version read on upgraded schema and core-only containment | Support owner, approved target and acceptance pending | OCI image and deployment pending |
 
+## Phase 07 · Optional runtime gateway and SDKs
+
+2027-01-02 · Base 7ecef7d. [Evidence and limitations](evidence/07-runtime-and-sdks.md) · [Startup, demo, rollback and physical-device protocol](runtime.md)
+
+| Task | Local verification | Partner acceptance | Production status |
+| --- | --- | --- | --- |
+| R1 · Delivery boundary | Customer permission, local support, minimisation, buffering and device flush demonstrated | Permission owner and exclusive playback control pending | Hold |
+| R2 · Checks | Separate synthetic gateway, scoped checks, pinned policy double and three frozen runtime operations | Approved product policy and local scripts pending | Disabled |
+| R3 · Server SDKs | 49 matching HTTP scenarios per SDK, 68 runtime pytest tests overall | Customer integration pending | Unpublished |
+| R4 · Device | L1 and L3 simulator checks passed with zero unexpected deliveries and no playback resumption | Physical output and reconnect witnesses pending | Hold |
+| R5 · Memory | Stop and clock expiry verified, bounded AI flags and no raw marker in inspected state or logs | Review of permissible context pending | Disabled |
+
 ## Next instruction
 
-> Read docs/moonsentry/progress.md and docs/moonsentry/evidence/06-hosted-testing.md. Apply the working agreement and implement only MoonSentry-Kit-v2/phases/07-runtime-and-sdks.md (R1–R5). Exercise runtime boundaries strictly with the local synthetic adapters until the stated device, provider and live prerequisites are independently verified. Preserve the hosted testing candidate, existing v0.1.0 contract and public workspace. Keep billing disabled and do not deploy without separate authorisation.
+> Read docs/moonsentry/progress.md and docs/moonsentry/evidence/07-runtime-and-sdks.md. Apply the working agreement and implement only MoonSentry-Kit-v2/phases/08-billing-and-launch.md (M1–M3 and G1–G4). Use the local synthetic gateway, both SDKs and a local payment test double. Preserve the v0.1.0 contract and hosted assessment. Keep live traffic, external collection, package publication and deployment disabled. Report unmet device, partner and production gates separately.

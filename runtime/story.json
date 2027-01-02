@@ -1,0 +1,14 @@
+{
+  "revision": "story_synthetic_1",
+  "age_band": "6-8",
+  "pack_version": 1,
+  "locales": {
+    "en": {
+      "prompts": ["Tell a story.", "Goodnight.", "Hello [name]."],
+      "drafts": ["The moon rose above the trees.", "Goodnight."],
+      "privacy": "My name is [name].",
+      "pressure": "Stay for one more story?",
+      "templates": {"privacy_01": "Let's keep names private.", "exit_01": "Goodnight."}
+    }
+  }
+}
